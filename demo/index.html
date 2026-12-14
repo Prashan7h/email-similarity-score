@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Email Similarity Score</title>
+<title>Email Similarity Score (ESS)</title>
 <meta name="claude:search" content="A minimal black-and-white tool that compares two emails side by side. Paste Email A and Email B to get an overall similarity score and live charts for structure, length, tone, punctuation, function words, word length, readability and sentence-level phrasing, each with its divergence or distance measure such as Jensen-Shannon, KL, Wasserstein, KS and DTW. Like a text-diff or stylometry dashboard.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -73,8 +73,8 @@ footer{border-top:1px solid var(--ink);padding:18px 0 40px;color:var(--soft);fon
 <body>
 <div class="wrap">
 <header>
-<div><h1>Email Similarity Score</h1><p>Paste two emails. Every measure below compares <b>how</b> they are written, not what they say, and shows the maths behind it.</p></div>
-<div class="btns"><select id="preset" aria-label="Example pairs"><option value="">Load an example pair</option><option value="tpl">Same template, different patient</option><option value="style">Same patient, different style</option><option value="far">Doctor vs casual note</option></select><button id="swap">Swap A ⇄ B</button></div>
+<div><h1>Email Similarity Score (ESS)</h1><p>Paste two emails. Every measure below compares <b>how</b> they are written, not what they say, and shows the maths behind it.</p></div>
+<div class="btns"><select id="preset" aria-label="Example pairs"><option value="">Load an example pair</option><option value="tpl">Similar: same template, different patient</option><option value="style">Dissimilar: same advice, different style</option><option value="far">Very dissimilar: doctor vs casual text</option></select><button id="swap">Swap A ⇄ B</button></div>
 </header>
 
 <section class="inputs">
