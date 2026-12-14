@@ -1,0 +1,15 @@
+{
+  "name": "email-similarity-score",
+  "version": "1.0.0",
+  "description": "A calibrated 0–100 score for how alike two emails are in style: structure, layout, punctuation, tone, rhythm and phrasing. No model, no server.",
+  "main": "src/ess.js",
+  "bin": { "ess": "bin/ess.js" },
+  "files": ["src", "bin", "params.json"],
+  "scripts": {
+    "test": "node test/run.js && node calibration/run_cases.js",
+    "build": "node scripts/build-demo.js",
+    "calibrate": "cd calibration && node pairs.js && node raw_cases.js && python3 fit.py && node holdout.js && node mono.js && node validate.js"
+  },
+  "keywords": ["stylometry", "email", "similarity", "authorship", "text-similarity", "kl-divergence"],
+  "license": "MIT"
+}

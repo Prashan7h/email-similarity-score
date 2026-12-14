@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESS: A Calibrated, Interpretable Score for Stylistic Similarity Between Emails</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+@page{size:A4;margin:22mm 20mm}
+body{font-family:KaTeX_Main,'Latin Modern Roman','Computer Modern',Georgia,serif;color:#000;background:#fff;max-width:720px;margin:48px auto;padding:0 24px;font-size:16px;line-height:1.5;text-align:justify;hyphens:auto}
+h1{font-size:25px;font-weight:bold;text-align:center;line-height:1.25;margin:0 0 14px}
+.auth{text-align:center;margin-bottom:4px}.date{text-align:center;font-size:14px;margin-bottom:28px}
+.abstract{margin:0 36px 28px;font-size:14.5px}.abstract h2{text-align:center;font-size:15px;margin:0 0 6px}
+h2{font-size:18px;margin:30px 0 8px;break-after:avoid}h3{font-size:16px;margin:20px 0 6px;break-after:avoid}
+p{margin:0 0 10px}
+figure{margin:22px 0;text-align:center;break-inside:avoid}figure img{max-width:100%}
+figcaption{font-size:14px;text-align:justify;margin-top:6px}figcaption b{font-weight:bold}
+table{border-collapse:collapse;margin:8px auto 4px;font-size:14px;break-inside:avoid}
+th,td{padding:3px 10px;text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+thead tr{border-top:1.5px solid #000;border-bottom:.8px solid #000}tbody tr:last-child{border-bottom:1.5px solid #000}
+.tcap{font-size:14px;text-align:center;margin:16px 0 0}
+.katex-display{margin:.7em 0}.katex-display>.katex{font-size:1.04em}
+ol.refs{font-size:13.5px;padding-left:24px}ol.refs li{margin-bottom:4px}
+code{font-family:'Latin Modern Mono',Menlo,monospace;font-size:13.5px}
+.small{font-size:14px}
+a{color:#000}
+</style>
+</head>
+<body>
+
+<h1>ESS: A Calibrated, Interpretable Score<br>for Stylistic Similarity Between Emails</h1>
+<div class="auth">Prashan7h</div>
+<div class="date">December 2026 · <a href="https://github.com/Prashan7h/email-similarity-score">github.com/Prashan7h/email-similarity-score</a></div>
+
+<div class="abstract"><h2>Abstract</h2>
+We present the Email Similarity Score (ESS), a 0–100 measure of how alike two emails are in <i>style</i> rather than topic. ESS combines ten classical, individually interpretable measures (section alignment with Kendall’s \(\tau\), a layout sequence and normalised compression distance, token edit distance, punctuation and casing divergence, soft sentence matching, length distributions, tone, Burrows’ Delta on function words, word length and readability). Each measure is chance-corrected against the median similarity of two emails by different writers, so 0 means “as alike as strangers”. The corrected measures are combined with weights fitted on real email pairs, and the score equals 100 if and only if the texts are identical. On held-out pairs ESS separates same-writer from different-writer emails with AUC 0.95 on a templated clinical corpus and 0.67 on single Enron emails. It satisfies 23 of 25 hand-specified expectations, and it decreases monotonically under progressive corruption. The scorer runs in a browser without a model or server.
+</div>
+
+<h2>1&nbsp;&nbsp;Introduction</h2>
+<p>Many tasks need a number for “does this read like that?”. Examples include checking whether a drafted reply follows a house template, whether generated text imitates a writer, or whether two messages share a layout. Embedding similarity mostly tracks <i>what</i> a text says. Large-model judges are opaque and costly. ESS takes the opposite route. Every component is a textbook statistic whose input can be shown to the reader, and the final number is calibrated so its ends have a meaning:</p>
+<p>(i) <b>100 only for an exact copy.</b> Any real edit, however small, leaves the score at most 99.<br>
+(ii) <b>0 for strangers.</b> Two unrelated emails by different people sit near 0 rather than at an arbitrary floor.<br>
+(iii) <b>Monotone.</b> The more an email is damaged, the lower the score.</p>
+<p>Figure&nbsp;1 shows the pipeline.</p>
+
+<figure>
+<svg viewBox="0 0 680 150" width="680" style="max-width:100%" font-family="KaTeX_Main,Georgia,serif" font-size="13">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker></defs>
+<g fill="none" stroke="#000"><rect x="10" y="30" width="80" height="34"/><rect x="10" y="86" width="80" height="34"/><rect x="120" y="20" width="160" height="110"/><rect x="310" y="45" width="110" height="60"/><rect x="470" y="45" width="90" height="60"/><rect x="600" y="52" width="70" height="46" stroke-width="2"/></g>
+<g stroke="#000" marker-end="url(#ar)"><line x1="90" y1="47" x2="118" y2="60"/><line x1="90" y1="103" x2="118" y2="90"/><line x1="280" y1="75" x2="308" y2="75"/><line x1="420" y1="75" x2="468" y2="75"/><line x1="560" y1="75" x2="598" y2="75"/></g>
+<g text-anchor="middle"><text x="50" y="52">Email A</text><text x="50" y="108">Email B</text>
+<text x="200" y="42">10 measures</text><text x="200" y="62" font-size="11.5">structure · shape · edits</text><text x="200" y="78" font-size="11.5">punctuation · phrasing</text><text x="200" y="94" font-size="11.5">length · tone · function</text><text x="200" y="110" font-size="11.5">words · word length · read.</text>
+<text x="365" y="70">chance</text><text x="365" y="88">correction</text><text x="515" y="70">weighted</text><text x="515" y="88">mean + link</text><text x="635" y="80" font-weight="bold">ESS</text>
+<text x="200" y="146" font-size="12" font-style="italic">raw sₘ ∈ [0,1]</text><text x="365" y="122" font-size="12" font-style="italic">ŝₘ</text><text x="515" y="122" font-size="12" font-style="italic">s̄</text></g>
+</svg>
+<figcaption><b>Figure 1.</b> Two emails are each analysed once. Ten measures produce raw similarities \(s_m\). Each is rescaled so that a typical pair of strangers maps to 0. A fitted weighted mean passes through a concave link to give the score. Exact identity is checked separately and is the only route to 100.</figcaption>
+</figure>
+
+<h2>2&nbsp;&nbsp;Related work</h2>
+<p>Stylometry has long separated authors by style markers that are independent of topic. Burrows’ Delta compares z-scored function-word frequencies [1] and remains a strong baseline [2]. Compression-based distances approximate shared information without features [3]. BERTScore introduced greedy soft alignment of token embeddings [4], which we reuse over sentence vectors. Sequence alignment [5] and rank correlation [6] are standard for comparing ordered structures. Distributional comparisons use the Jensen–Shannon divergence [7], the Wasserstein distance and the Kolmogorov–Smirnov statistic. Mood trajectories are compared with dynamic time warping [8], and readability with the Flesch reading-ease formula [9]. The Enron corpus [10] is the usual public benchmark for email authorship. ESS adds no new statistic. Its contribution is the combination: a chance-corrected, weight-fitted, identity-anchored aggregate whose every term can be shown to the reader.</p>
+
+<h2>3&nbsp;&nbsp;Method</h2>
+<h3>3.1&nbsp;&nbsp;Representations</h3>
+<p>Each email \(x\) is analysed once. Words are maximal letter runs including internal apostrophes. Sentences split at terminal punctuation within lines, and paragraphs at blank lines. Tokens are words, numbers, single punctuation marks and newlines. A rule-based parser assigns each block one of eleven <i>section roles</i>: Greeting, Acknowledgement, Purpose, Recap, Action lead, List, Next step, Invitation, Closing, Sign-off and Signature, with Body for the rest. Two content-free views are also built:</p>
+<p><b>Layout DNA</b> \(d(x)\) is a string with one symbol per line or sentence. The symbols are G (greeting), N (name line), / (blank), • (bullet) and a–d for sentences of \(&lt;8\), \(&lt;16\), \(&lt;26\) and \(\ge 26\) words, suffixed with “:”, “?” or “!” when the sentence ends that way.<br>
+<b>Skeleton</b> \(k(x)\) keeps function words, numbers (as #), punctuation and layout. Every other word becomes s, m or l by length (≤4, ≤7, &gt;7), with case preserved.</p>
+
+<h3>3.2&nbsp;&nbsp;The ten measures</h3>
+<p>Each measure returns a raw similarity \(s_m\in[0,1]\). Distributions are add-\(\tfrac12\) smoothed. We write \(\mathrm{JS}\) for the Jensen–Shannon divergence in bits, which is bounded by 1, and use \(\sqrt{\mathrm{JS}}\), which is a metric.</p>
+$$\begin{aligned}\mathrm{KL}(p\,\|\,q)&=\sum_i p_i\log_2\frac{p_i}{q_i},\\ \mathrm{JS}(p,q)&=\tfrac12\mathrm{KL}(p\,\|\,m)+\tfrac12\mathrm{KL}(q\,\|\,m),\qquad m=\tfrac12(p+q).\end{aligned}\tag{1}$$
+
+<p><b>Structure.</b> Let \(r^A,r^B\) be the role sequences. Needleman–Wunsch alignment with unit gaps and substitution cost \(c(u,v)=0\) if equal, \(\tfrac12\) for near roles (e.g. Purpose/Recap), 1 otherwise gives cost \(D\). Presence is the Jaccard index \(J\) of the non-Body role sets \(S_A,S_B\). Order is Kendall’s \(\tau\) over the first positions of the shared roles:</p>
+$$s_{\text{str}}=\tfrac12\Big(1-\tfrac{D}{\max(|r^A|,|r^B|)}\Big)+\tfrac14 J+\tfrac14 J\,\tfrac{\tau+1}{2},\qquad \tau=\frac{n_c-n_d}{n_c+n_d}.\tag{2}$$
+
+<p><b>Shape.</b> A weighted edit distance between layout DNA strings, with half cost for substitutions within a class (two sentence lengths), is combined with the normalised compression distance between skeletons. \(C(\cdot)\) is the bit length under a greedy LZ77 coder (literal 9 bits, back-reference 21 bits, 4&nbsp;KB window):</p>
+$$\begin{aligned}s_{\text{shape}}&=0.6\Big(1-\tfrac{\mathrm{ED}(d_A,d_B)}{\max(|d_A|,|d_B|)}\Big)+0.4\big(1-\mathrm{NCD}\big),\\ \mathrm{NCD}&=\frac{C(k_Ak_B)-\min(C(k_A),C(k_B))}{\max(C(k_A),C(k_B))}.\end{aligned}\tag{3}$$
+
+<p><b>Edits.</b> Token-level Levenshtein distance, normalised:</p>
+$$s_{\text{edit}}=1-\frac{\mathrm{Lev}(t_A,t_B)}{\max(|t_A|,|t_B|)}.\tag{4}$$
+
+<p><b>Punctuation and casing.</b> Counts \(c\) over 13 mark types (comma, full stop, !, ?, colon, semicolon, dash, parentheses, quotes, apostrophe, list bullet, ALL-CAPS word, emoji) give a mix term and a rate term. Rates are per 1000 characters, \(\rho_i\), and are compared by a weighted log ratio:</p>
+$$\begin{aligned}s_{\text{punct}}&=\tfrac12\Big(1-\sqrt{\mathrm{JS}(\hat c_A,\hat c_B)}\Big)+\tfrac12\,e^{-\Delta},\\ \Delta&=\sum_i\frac{\rho^A_i+\rho^B_i}{\sum_j(\rho^A_j+\rho^B_j)}\left|\ln\frac{\rho^A_i+1}{\rho^B_i+1}\right|.\end{aligned}\tag{5}$$
+
+<p><b>Phrasing.</b> Each sentence is a bag of character trigrams. With cosine matrix \(M_{ij}=\cos(g^A_i,g^B_j)\), recall and precision are greedy best matches, as in BERTScore:</p>
+$$R=\frac1{n_A}\sum_i\max_j M_{ij},\qquad P=\frac1{n_B}\sum_j\max_i M_{ij},\qquad s_{\text{phrase}}=\frac{2PR}{P+R}.\tag{6}$$
+
+<p><b>Length and rhythm.</b> Sentence lengths are binned into 12 bins of 4 words to compare their shape, \(W_1\) is the 1-Wasserstein distance between the empirical distributions, and ratios capture total size:</p>
+$$\begin{aligned}s_{\text{len}}&=0.4\Big(1-\sqrt{\mathrm{JS}(h_A,h_B)}\Big)+0.2\,e^{-W_1/8}\\&\quad+0.25\,\frac{\min(n_A,n_B)}{\max(n_A,n_B)}+0.15\,\frac{\min(p_A,p_B)}{\max(p_A,p_B)},\qquad W_1=\int|F_A-F_B|\,dx.\end{aligned}\tag{7}$$
+
+<p><b>Tone.</b> Six axes \(v\in[0,1]^6\) are computed from lexicon rates per 100 words: formality, warmth, confidence, directness, energy and politeness. Energy, for instance, is \(1-e^{-(\#!+\#\text{intens.}+\#\text{CAPS})/2}\). A per-sentence valence arc is resampled to 20 points and compared by dynamic time warping:</p>
+$$s_{\text{tone}}=0.75\Big(1-\tfrac16\textstyle\sum_{k}|v^A_k-v^B_k|\Big)+0.25\,e^{-2\,\mathrm{DTW}(a_A,a_B)}.\tag{8}$$
+
+<p><b>Function words.</b> Over 86 function words, the mix is compared by JS divergence and the rates by Burrows’ Delta. Here \(z_i=(f_i-\mu_i)/\sigma_i\) is standardised against Enron means and standard deviations:</p>
+$$s_{\text{fw}}=\tfrac12\Big(1-\sqrt{\mathrm{JS}(\hat f_A,\hat f_B)}\Big)+\tfrac12 e^{-\Delta_B},\quad \Delta_B=\frac1{|F|}\sum_{i\in F}|z^A_i-z^B_i|.\tag{9}$$
+
+<p><b>Word length</b> and <b>readability.</b> The first uses the Kolmogorov–Smirnov statistic and the second the Flesch reading ease \(\phi\):</p>
+$$\begin{aligned}s_{\text{wlen}}&=1-\sup_x|F_A(x)-F_B(x)|,\qquad s_{\text{read}}=e^{-|\phi_A-\phi_B|/25},\\ \phi&=206.835-1.015\,\tfrac{\text{words}}{\text{sentences}}-84.6\,\tfrac{\text{syllables}}{\text{words}}.\end{aligned}\tag{10}$$
+<p>A content-word Jaccard index is also reported but excluded from the score, so topic overlap alone cannot raise ESS.</p>
+
+<h3>3.3&nbsp;&nbsp;Calibration and aggregation</h3>
+<p>Raw similarities are not comparable across measures. Two strangers already share 86% on word length but only 8% on token edits. We therefore define a null \(s^0_m\) as the median of \(s_m\) over pairs of emails by <i>different</i> Enron writers, and rescale:</p>
+$$\hat s_m=\max\!\Big(0,\;\frac{s_m-s^0_m}{1-s^0_m}\Big).\tag{11}$$
+<p>This mirrors chance correction in Cohen’s \(\kappa\): 0 is what chance gives, 1 is identity. The aggregate is a weighted mean passed through a concave link \(g(u)=1-(1-u)^k\), \(k\ge1\). The link lifts mid-range agreement without moving the ends. Identity is checked on the raw strings:</p>
+$$\begin{aligned}\bar s&=\sum_m w_m\hat s_m,\\ \mathrm{ESS}(A,B)&=\begin{cases}100 & \text{if } \operatorname{trim}(A)=\operatorname{trim}(B),\\ \min\!\big(99,\ \lfloor 100\,g(\bar s)\rfloor\big) & \text{otherwise.}\end{cases}\end{aligned}\tag{12}$$
+
+<h3>3.4&nbsp;&nbsp;Fitting the weights</h3>
+<p>The weights are parameterised as \(w=0.03+0.7\,\mathrm{softmax}(\theta)\). This floor keeps every measure in play, and the weights sum to 1. They are fitted together with \(k\) by Powell’s method. The objective \(\mathcal L(\theta,k)\) adds five terms:</p>
+<ol class="small">
+<li>Squared hinge penalties outside the expected range of each test case.</li>
+<li>Pairwise ordering hinges, such as a typo outscoring a template reuse.</li>
+<li>A reward for the standardised gap between same-writer and different-writer means on training pairs, weighted ×3 for the doctor corpus and ×1 for Enron.</li>
+<li>Penalties holding group medians in target bands (doctor same 72–90, doctor different 28–50, Enron different 0–12, Enron same 5–30).</li>
+<li>Soft caps of 0.3 per weight, tightened to 0.12 for the two content-sensitive measures (phrasing and edits).</li>
+</ol>
+<p>Nulls at the 50th to 90th percentiles were tried, and the median was selected.</p>
+
+<h2>4&nbsp;&nbsp;Data and protocol</h2>
+<p><b>Enron.</b> We use 1,272 original (non-reply, non-forward) sent emails of 40–350 words: 12 from each of 106 writers [10]. <b>Doctor.</b> The second corpus holds 96 synthetic clinical follow-up emails, 12 from each of 8 fictional doctors who each use a recognisable house style. From these we draw 2,000 pairs: Enron 700 same-writer and 700 different-writer, and doctor 300 and 300. A fixed 50/50 split separates fitting from evaluation, and every figure below uses the held-out half only. We also use three sets of probes: 25 hand-built test pairs with ranges fixed in advance, 56 held-out perturbations (7 edit types × 8 doctors) and two corruption sweeps.</p>
+
+<h2>5&nbsp;&nbsp;Results</h2>
+<h3>5.1&nbsp;&nbsp;What each measure contributes</h3>
+<p>Figure 2 shows the discriminative power of each raw measure on held-out pairs. On the templated doctor corpus, structure (0.96), phrasing (0.93), shape (0.90) and punctuation (0.89) dominate. On Enron, where each writer’s emails vary more, no single measure exceeds 0.75. Phrasing and content overlap lead there, which suggests that Enron same-writer pairs often share topic. Word length and readability are near chance on both corpora.</p>
+<figure><img src="figs/fig2_auc.svg" alt="Per-measure AUC"><figcaption><b>Figure 2.</b> ROC AUC of each raw measure for same-writer vs. different-writer pairs on held-out data. ● doctor corpus (\(n=273\)), ○ Enron (\(n=720\)). The dashed line marks chance.</figcaption></figure>
+
+<p>Figure 3 shows the fitted calibration. The nulls show why correction is needed: word length (0.86), tone (0.76) and length (0.63) are high for any two emails. The fitted weights concentrate on shape (0.31), structure (0.23) and edits (0.17). The remaining measures sit at or near the 0.03 floor.</p>
+<figure><img src="figs/fig3_weights.svg" alt="Nulls and weights"><figcaption><b>Figure 3.</b> Left: the strangers’ baseline \(s^0_m\) (median raw similarity of different-writer Enron pairs). Right: fitted weights \(w_m\). The link exponent is \(k=1.32\).</figcaption></figure>
+
+<h3>5.2&nbsp;&nbsp;Discrimination and levels</h3>
+<figure><img src="figs/fig4_levels.svg" alt="ESS by pair type"><figcaption><b>Figure 4.</b> Held-out ESS by pair type. Each dot is one pair, and medians are printed on the right.</figcaption></figure>
+<figure><img src="figs/fig5_roc.svg" alt="ROC"><figcaption><b>Figure 5.</b> ROC of the calibrated ESS on held-out pairs.</figcaption></figure>
+<div style="break-inside:avoid"><div class="tcap"><b>Table 1.</b> Held-out summary.</div>
+<table><thead><tr><th>Pair type</th><th class="n">\(n\)</th><th class="n">Median ESS</th></tr></thead><tbody>
+<tr><td>Same doctor, different patient</td><td class="n">136</td><td class="n">69</td></tr>
+<tr><td>Different doctors</td><td class="n">137</td><td class="n">46</td></tr>
+<tr><td>Same Enron writer</td><td class="n">377</td><td class="n">14</td></tr>
+<tr><td>Different Enron writers</td><td class="n">343</td><td class="n">7</td></tr>
+<tr><td colspan="2">AUC, doctor / Enron</td><td class="n">0.95 / 0.67</td></tr>
+</tbody></table></div>
+<p>As intended, strangers on Enron sit near zero (median 7). On the doctor corpus, house style lifts same-writer pairs to a median of 69, which is 23 points above different doctors.</p>
+
+<h3>5.3&nbsp;&nbsp;Behavioural tests</h3>
+<p>Figure 6 checks monotonicity. Replacing a growing fraction of words lowers the mean score from 100 through 93 (10%) and 68 (50%) to 34 (100%). Here the layout survives and is still credited. Removing trailing paragraphs lowers it step by step from 100 to 2. Both curves are strictly non-increasing.</p>
+<figure><img src="figs/fig6_mono.svg" alt="Degradation"><figcaption><b>Figure 6.</b> Corruption sweeps on a reference email. Left: words replaced at random with unrelated words (mean of 5 seeds). Right: trailing paragraphs removed.</figcaption></figure>
+<p>Figure 7 lists the 25 hand-built cases with ranges fixed before fitting. Only exact copies, including a copy with trailing whitespace, reach 100. A one-character typo scores 99, a reused template 95, a different style of the same advice 28, and unrelated genres 0–5. Two cases miss. An ALL-CAPS copy scores 71, one point above its range, because only punctuation, casing and tone see the change. A shouted, shortened rewrite scores 22, three points below its range.</p>
+<figure><img src="figs/fig7_cases.svg" alt="Test cases"><figcaption><b>Figure 7.</b> Hand-built test pairs. Grey bars give the expected range and dots the ESS. All 7 required orderings hold.</figcaption></figure>
+<p>On the 56 held-out perturbations, 46 fall in range. The typo and renaming probes score 98–99, swapped sections 75–96 and merged paragraphs 51–59. A different email by the same doctor scores 62–76, below the 75–96 band we had guessed.</p>
+
+<h2>6&nbsp;&nbsp;Limitations</h2>
+<p class="small">(1) <b>Single-email authorship is hard.</b> An AUC of 0.67 on Enron is well short of supervised verifiers trained on many pairs. ESS measures stylistic resemblance; it does not prove authorship. (2) <b>Concentrated weights.</b> Shape, structure and edits carry 69% of the weight, so ESS is strongest on templated, multi-paragraph email and weaker on one-line notes. (3) <b>Synthetic clinical data.</b> The doctor corpus was generated, not collected, and its strong house styles flatter structure-based measures. (4) <b>Author-chosen expectations.</b> Test ranges encode our judgement and partly shaped the fit. Only the held-out pairs and perturbations are independent of it. (5) <b>English only.</b> The lexicons, the function-word list and the Flesch formula assume English. (6) <b>Dependent pairs.</b> Pairs reuse emails, so the AUCs carry no confidence intervals here. A writer-level bootstrap is left to future work.</p>
+
+<h2>7&nbsp;&nbsp;Future work</h2>
+<p class="small">Four extensions follow directly. The first is to keep ESS as the interpretable layer and add a supervised pair classifier over masked n-gram views, trained on writer-disjoint splits, as the authorship layer. The second is to report writer-level bootstrap intervals. The third is to make block alignment length-aware, with a substitution cost that grows with relative block size. The fourth is to add adversarial probes such as whitespace flattening and copied 5-grams to the test suite.</p>
+
+<h2>Reproducibility</h2>
+<p class="small">The scorer (<code>src/ess.js</code>), fitted parameters (<code>params.json</code>), command-line tool, tests, calibration scripts and figure code are in the repository. The scorer is about 230 lines of dependency-free JavaScript and runs in a browser or Node. The Enron corpus is public [10]. The calibration pairs are not redistributed.</p>
+
+<h2>References</h2>
+<ol class="refs">
+<li>J. Burrows. “Delta”: a measure of stylistic difference and a guide to likely authorship. <i>Literary and Linguistic Computing</i>, 17(3):267–287, 2002.</li>
+<li>E. Stamatatos. A survey of modern authorship attribution methods. <i>JASIST</i>, 60(3):538–556, 2009.</li>
+<li>R. Cilibrasi and P. Vitányi. Clustering by compression. <i>IEEE Trans. Information Theory</i>, 51(4):1523–1545, 2005.</li>
+<li>T. Zhang, V. Kishore, F. Wu, K. Weinberger, Y. Artzi. BERTScore: evaluating text generation with BERT. <i>ICLR</i>, 2020.</li>
+<li>S. Needleman and C. Wunsch. A general method applicable to the search for similarities in the amino acid sequence of two proteins. <i>J. Mol. Biol.</i>, 48(3):443–453, 1970.</li>
+<li>M. Kendall. A new measure of rank correlation. <i>Biometrika</i>, 30(1–2):81–93, 1938.</li>
+<li>J. Lin. Divergence measures based on the Shannon entropy. <i>IEEE Trans. Information Theory</i>, 37(1):145–151, 1991.</li>
+<li>H. Sakoe and S. Chiba. Dynamic programming algorithm optimization for spoken word recognition. <i>IEEE Trans. ASSP</i>, 26(1):43–49, 1978.</li>
+<li>R. Flesch. A new readability yardstick. <i>J. Applied Psychology</i>, 32(3):221–233, 1948.</li>
+<li>B. Klimt and Y. Yang. The Enron corpus: a new dataset for email classification research. <i>ECML</i>, 2004.</li>
+</ol>
+</body>
+</html>
