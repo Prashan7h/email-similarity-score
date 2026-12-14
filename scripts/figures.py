@@ -15,7 +15,7 @@ def ess(df):
     a=np.clip((df[IDS].values-null)/(1-null),0,1); x=(a@w)/w.sum(); return np.minimum(99,np.floor(100*(1-(1-x)**k)))
 T['ess']=ess(T)
 FONT='font-family="Times New Roman, Times, serif"'
-def svg(wd,ht,body): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wd} {ht}" width="{wd}" height="{ht}" {FONT} font-size="12">{body}</svg>'
+def svg(wd,ht,body): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wd} {ht}" width="{wd}" height="{ht}" {FONT} font-size="12"><rect width="100%" height="100%" fill="#fff"/>{body}</svg>'
 def t(x,y,s,a='start',sz=12,extra=''): return f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{a}" font-size="{sz}" {extra}>{s}</text>'
 def line(x1,y1,x2,y2,st='#000',sw=1,dash=''): return f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{st}" stroke-width="{sw}" {"stroke-dasharray=%s"%chr(34)+dash+chr(34) if dash else ""}/>'
 out={}
